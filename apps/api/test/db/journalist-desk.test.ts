@@ -270,10 +270,21 @@ describe('K7 · an unvetted journalist reads nothing', () => {
   });
 });
 
-describe('J7b and J7 · only the owner approves, and the approval is recorded', () => {
-  it('nobody but the owner sees the queue or decides', async () => {
+describe('J7b and J7 · only vetters approve, and the approval is recorded', () => {
+  it('administrators and Access Managers see the queue (decision 80)', async () => {
+    await requestId(journalist);
+    for (const role of ['admin', 'access_manager'] as const) {
+      const email = address(`vetter-${role}`);
+      await seat(h.db, email, role);
+      const call = as(h, await signIn(h, email));
+      const r = await call({ method: 'GET', url: '/api/owner/journalists' });
+      expect(r.statusCode, `${role}: ${r.body}`).toBe(200);
+    }
+  });
+
+  it('nobody else sees the queue or decides', async () => {
     const id = await requestId(journalist);
-    for (const role of ['admin', 'access_manager', 'moderator', 'user'] as const) {
+    for (const role of ['moderator', 'user'] as const) {
       const email = address(`desk-${role}`);
       await seat(h.db, email, role);
       const call = as(h, await signIn(h, email));

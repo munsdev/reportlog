@@ -45,15 +45,13 @@ describe('rank', () => {
 });
 
 describe('the journalist role', () => {
-  it('is a system role that only the owner grants or changes', () => {
+  it('is a system role the owner, administrators and Access Managers grant or change (decision 80)', () => {
     expect(SYSTEM_ROLES).toContain('journalist');
+    const vetters: readonly string[] = ['owner', 'admin', 'access_manager'];
     for (const role of SYSTEM_ROLES) {
-      expect(canGrantSystemRole(role, 'journalist')).toBe(role === 'owner');
-      expect(canChangeSubject(role, 'journalist')).toBe(role === 'owner');
-    }
-    expect(MAY_GRANT.owner).toContain('journalist');
-    for (const role of SYSTEM_ROLES) {
-      if (role !== 'owner') expect(MAY_GRANT[role]).not.toContain('journalist');
+      expect(canGrantSystemRole(role, 'journalist'), role).toBe(vetters.includes(role));
+      expect(canChangeSubject(role, 'journalist'), role).toBe(vetters.includes(role));
+      expect(MAY_GRANT[role].includes('journalist'), role).toBe(vetters.includes(role));
     }
   });
 

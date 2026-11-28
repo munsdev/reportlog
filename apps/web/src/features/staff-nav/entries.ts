@@ -136,8 +136,8 @@ export const STAFF_AREAS: readonly StaffArea[] = [
       // A logbook's own limits are this page's too, not the files queue's.
       { to: '/files/settings', label: 'File limits', for: ADMIN, under: ['/files/logbooks/'] },
       { to: '/moderate/agreement', label: 'Moderator agreement', for: ADMIN },
-      // Its route asks for the owner (access/journalists_.agreement.tsx).
-      { to: '/access/journalists/agreement', label: 'Journalist agreement', for: ['owner'] },
+      // Its route asks for an administrator (access/journalists_.agreement.tsx).
+      { to: '/access/journalists/agreement', label: 'Journalist agreement', for: ['admin'] },
       // Its own entry: it lives on the Roles page, where nobody looked for it.
       { to: '/access', hash: 'site-password', label: 'Site password', for: ADMIN, alias: true },
     ],
@@ -150,7 +150,7 @@ export const STAFF_AREAS: readonly StaffArea[] = [
       // live there too and belong to nobody's area.
       { to: '/access', label: 'People and roles', for: GRANTERS },
       { to: '/access/orgs', label: 'Organizations', for: GRANTERS, under: ['/access/orgs/'] },
-      { to: '/access/journalists', label: 'Journalist requests', for: ['owner'] },
+      { to: '/access/journalists', label: 'Journalist requests', for: GRANTERS },
       // It had no menu entry before; its route admits these two (OnlyFor).
       { to: '/feedback/testers', label: 'Testers', for: GRANTERS },
       { to: '/access/roster', label: 'Who is doing what', for: GRANTERS },

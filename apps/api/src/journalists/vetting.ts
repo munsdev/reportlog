@@ -3,9 +3,9 @@
  *
  * THE ONLY FILE IN THIS FOLDER THAT GRANTS ANYTHING. Being on the alert list
  * grants nothing (list.ts); an access request grants nothing either, until
- * the owner presses Approve. There is no automatic approval, no timer and no
- * other path: `setSystemRole` refuses 'journalist' (identity/accessRoutes.ts),
- * and @reportlog/access lets only the owner grant or change the role.
+ * the owner, an administrator or an Access Manager presses Approve (decision
+ * 80). There is no automatic approval, no timer and no other path:
+ * `setSystemRole` refuses to grant 'journalist' (identity/accessRoutes.ts).
  *
  * WHAT A REQUEST HOLDS. Outlet, role, links to published work, and an
  * optional press card number and issuer: text and links only. It is
@@ -50,7 +50,7 @@ export function accessLinkEmail(link: string): { subject: string; text: string }
       'To ask, open this link and fill in the form:',
       link,
       '',
-      'The owner of this site reads every request. Nothing is approved automatically.',
+      'A person who runs this site reads every request. Nothing is approved automatically.',
       'If it was not you, ignore this email.',
     ].join('\n'),
   };
@@ -60,7 +60,7 @@ export function approvedEmail(desk: string): { subject: string; text: string } {
   return {
     subject: 'Your access to the journalist desk was approved',
     text: [
-      'The owner of this site approved your request for access to the journalist desk.',
+      'This site approved your request for access to the journalist desk.',
       '',
       'What happens next:',
       '1. Open the link below and type this email address. We email you a sign-in code.',
@@ -76,7 +76,7 @@ export function approvedEmail(desk: string): { subject: string; text: string } {
 export const rejectedEmail = () => ({
   subject: 'Your request for access to the journalist desk',
   text: [
-    'The owner of this site did not approve your request for access to the journalist desk.',
+    'This site did not approve your request for access to the journalist desk.',
     'What you sent has been deleted. You are still on the alert list.',
   ].join('\n'),
 });
@@ -239,7 +239,7 @@ async function requestRow(db: Kysely<DB>, id: number) {
 const notWaiting = () =>
   new HttpError(409, 'not_waiting', 'That request is not waiting for a decision any more.');
 
-/** Only the owner reaches this (the route's scope). Recorded with who and when. */
+/** Only those who may grant 'journalist' reach this (the route's scope). Recorded with who and when. */
 export async function approve(deps: ListDeps, id: number, owner: string): Promise<void> {
   const row = await requestRow(deps.db, id);
   if (row.status !== 'pending') throw notWaiting();

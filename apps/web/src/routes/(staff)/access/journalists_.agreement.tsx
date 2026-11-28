@@ -3,11 +3,11 @@ import { StaffOnly } from '../../../features/identity/StaffOnly.tsx';
 import { JournalistTabs } from '../../../features/journalists/OwnerQueue.tsx';
 import { AgreementAdminPage } from '../../../features/platform/Agreement.tsx';
 
-// Publishing is an administrator's call on the server, as for moderators;
-// the page sits with the owner's queue, so the owner is who it asks for.
+// Publishing is an administrator's call on the server, as for moderators,
+// so the page asks for an administrator (the owner satisfies admin).
 export const Route = createFileRoute('/(staff)/access/journalists_/agreement')({
   component: () => (
-    <StaffOnly needs="owner">
+    <StaffOnly needs="admin">
       <AgreementAdminPage audience="journalist" tabs={<JournalistTabs />} />
     </StaffOnly>
   ),

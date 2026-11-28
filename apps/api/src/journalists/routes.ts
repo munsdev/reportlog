@@ -6,7 +6,8 @@
  * nothing; only the POST does. The access request link is another such link.
  *
  * Two signed-in scopes, each guarded once, so a route added to one later
- * cannot forget to ask: the owner's queue (`roleGuard(['owner'])`) and the
+ * cannot forget to ask: the vetting queue (`roleGuard(['admin', 'access_manager'])`,
+ * which the owner satisfies through admin; decision 80) and the
  * desk (`deskGuard`: the journalist role and the accepted agreement).
  */
 import * as C from '@reportlog/contracts';
@@ -136,9 +137,11 @@ export function journalistRoutes(app: FastifyInstance, deps: JournalistRouteDeps
     submitRequest(listDeps(), params.token, bodyOf(C.requestAccess, request)),
   );
 
-  // ── J7b, J7, J13: the owner's queue ─────────────────────────────────────
+  // ── J7b, J7, J13: the vetting queue ─────────────────────────────────────
+  // The path still says /api/owner/: it is a URL, not a rule. Who may decide
+  // is the guard's list and MAY_GRANT (decision 80).
   void app.register((owner, _opts, done) => {
-    owner.addHook('preHandler', roleGuard(['owner']));
+    owner.addHook('preHandler', roleGuard(['admin', 'access_manager']));
     route(owner, C.listAccessRequests, async () => ({
       requests: await requestsForOwner(listDeps()),
     }));
@@ -155,10 +158,8 @@ export function journalistRoutes(app: FastifyInstance, deps: JournalistRouteDeps
         return { ok: true as const };
       });
       route(decide, C.revokeJournalist, async ({ params, request }) => {
-        await revoke(listDeps(), Number(params.id), {
-          email: requireUser(request).email,
-          roles: ['owner'],
-        });
+        const user = requireUser(request);
+        await revoke(listDeps(), Number(params.id), { email: user.email, roles: user.roles });
         return { ok: true as const };
       });
       decided();
