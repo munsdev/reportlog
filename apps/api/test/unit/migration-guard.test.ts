@@ -19,6 +19,8 @@ import { isConstantDefault, judgeMigration, splitStatements } from '../support/m
 
 /** file name -> why it may do more than add. Empty, and meant to stay so. */
 const EXCEPTIONS: Readonly<Record<string, string>> = {
+  '20261128061840_journalist_may_be_staff.sql':
+    'Drops the CHECK users_roles_journalist_alone, so a journalist may also hold staff roles (decision 81). It only admits more: no row changes or is rejected, and an older release reads users.roles as a list and handles any combination. Asked for by the owner, 28 November 2026.',
   '20261027014500_filing_limits.sql':
     'Widens the CHECK on report_permissions_log.permission by one allowed value (journalist_sharing). No row changes, the log stays append-only, and an older release never writes the new value, so it runs unchanged. Reviewed by the integrator, 27 October 2026.',
   '20261027071500_text_moderation.sql':
