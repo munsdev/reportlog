@@ -21,7 +21,7 @@
 import type { AccessLink, AccessRequestBody, AccessRequestView } from '@reportlog/contracts';
 import { placeLabel } from '@reportlog/fields';
 import type { SystemRole } from '@reportlog/access';
-import type { Kysely } from 'kysely';
+import { type Kysely, sql } from 'kysely';
 import type { DB } from '../db/schema.gen.ts';
 import { emailDigests, openWithDek } from '../filing/contactKeys.ts';
 import { HttpError } from '../http/errors.ts';
@@ -245,26 +245,17 @@ export async function approve(deps: ListDeps, id: number, owner: string): Promis
   if (row.status !== 'pending') throw notWaiting();
   const email = openWithDek(dekOf(deps.ring, row.dek_wrapped), row.email_enc);
   await deps.db.transaction().execute(async (trx) => {
-    const existing = await trx
-      .selectFrom('users')
-      .select('roles')
-      .where('email', '=', email)
-      .forUpdate()
-      .executeTakeFirst();
-    // Somebody who already holds a role here keeps it: approving a request
-    // must never quietly turn a moderator into a journalist.
-    if (existing && existing.roles.length > 0) {
-      throw new HttpError(
-        409,
-        'has_role',
-        'That address already has a role on this site. Change it on the Access page first if you mean to.',
-      );
-    }
+    // Somebody who already holds a role keeps it and gains this one beside
+    // it (decision 81): approving must never take a staff role away.
     const user = await trx
       .insertInto('users')
       .values({ email, roles: ['journalist'] })
       .onConflict((oc) =>
-        oc.column('email').doUpdateSet({ roles: ['journalist'], updated_at: new Date() }),
+        oc.column('email').doUpdateSet({
+          roles: sql<string[]>`CASE WHEN users.roles @> ARRAY['journalist']::text[]
+            THEN users.roles ELSE array_append(users.roles, 'journalist') END`,
+          updated_at: new Date(),
+        }),
       )
       .returning('id')
       .executeTakeFirstOrThrow();

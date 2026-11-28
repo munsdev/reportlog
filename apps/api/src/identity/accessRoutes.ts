@@ -46,8 +46,6 @@ import {
 
 const ROLE_REFUSALS = {
   self: 'You cannot change your own roles.',
-  'cannot-combine':
-    'A journalist cannot also be staff. A journalist reads the desk of checked links and has no staff role, so the two are never held by one person.',
   'unknown-role': 'There is no such role.',
   'bad-email': 'Enter a valid email address.',
   'protected-subject':

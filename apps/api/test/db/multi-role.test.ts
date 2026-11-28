@@ -78,27 +78,25 @@ describe('several staff roles at once', () => {
   });
 });
 
-describe('the journalist holds no staff role', () => {
-  it('is refused with a sentence when the owner would combine them', async () => {
+describe('a journalist may also be staff (decision 81)', () => {
+  it('lets the owner make a journalist an administrator', async () => {
     await seat(h.db, reader, 'journalist');
     const out = await changeSystemRole(h.db, {
       actor: owner,
       email: reader,
-      role: 'moderator',
+      role: 'admin',
       action: 'grant',
     });
-    expect(out).toEqual({ ok: false, reason: 'cannot-combine' });
-    expect(await roleOf(h.db, reader)).toBe('journalist');
+    expect(out.ok).toBe(true);
+    const row = await h.db
+      .selectFrom('users')
+      .select('roles')
+      .where('email', '=', reader)
+      .executeTakeFirstOrThrow();
+    expect([...row.roles].sort()).toEqual(['admin', 'journalist']);
   });
 
-  it('is refused by the database even if a path forgets to ask', async () => {
-    await expect(
-      h.db
-        .updateTable('users')
-        .set({ roles: ['journalist', 'moderator'] })
-        .where('email', '=', reader)
-        .execute(),
-    ).rejects.toThrow(/users_roles_journalist_alone/);
+  it('still refuses a role the database does not know', async () => {
     await expect(
       h.db
         .updateTable('users')

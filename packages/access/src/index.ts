@@ -60,17 +60,6 @@ export function toRoleSet(raw: readonly string[] | null | undefined): HeldRole[]
 }
 
 /**
- * Whether a set of roles may be held by one person. Staff roles combine
- * freely; a journalist holds no staff role (decision 70). The same rule is a
- * CHECK on `users.roles`, so it holds even if a path forgets to ask.
- */
-export function canHoldTogether(roles: Held): boolean {
-  const list = asList(roles);
-  if (!list.includes('journalist')) return true;
-  return list.every((r) => r === 'journalist');
-}
-
-/**
  * Which roles each role may hand out.
  *
  * The load-bearing line is Access Manager's: it can make Moderators and

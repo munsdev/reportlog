@@ -10,7 +10,6 @@ import {
   STAFF_ROLES,
   canChangeSubject,
   canGrantSystemRole,
-  canHoldTogether,
   isSystemRole,
   toRoleSet,
 } from '@reportlog/access';
@@ -75,13 +74,7 @@ export type ChangeRoleResult =
   | { ok: true; unchanged: boolean; roles: HeldRole[] }
   | {
       ok: false;
-      reason:
-        | 'unknown-role'
-        | 'not-permitted'
-        | 'self'
-        | 'protected-subject'
-        | 'bad-email'
-        | 'cannot-combine';
+      reason: 'unknown-role' | 'not-permitted' | 'self' | 'protected-subject' | 'bad-email';
     };
 
 /**
@@ -130,9 +123,6 @@ export async function changeSystemRole(
     if (subjectEmail === normalizeEmail(actor.email)) return { ok: false, reason: 'self' };
 
     const next = action === 'grant' ? [...current, role] : current.filter((r) => r !== role);
-    // Refused here with a sentence; the CHECK on users.roles is what holds if
-    // a path forgets to ask.
-    if (!canHoldTogether(next)) return { ok: false, reason: 'cannot-combine' };
 
     await trx
       .insertInto('users')

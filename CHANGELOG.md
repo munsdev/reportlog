@@ -43,6 +43,8 @@ and `package.json` disagree. How a release is cut is in the README.
 
 **For somebody running a site**
 
+- A journalist can also hold staff roles (administrator, moderator, and so on), and somebody
+  who already has one can be approved for the journalist desk. Staff still need a second factor.
 - Administrators and Access Managers can now approve, turn down and remove journalist desk
   access under People › Journalists, as the owner can. Before, only the owner could.
 - Search engines find the site's public pages: `/robots.txt` and `/sitemap.xml` now exist (before,

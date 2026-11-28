@@ -345,6 +345,29 @@ describe('J7b and J7 · only vetters approve, and the approval is recorded', () 
     expect(again.statusCode).toBe(409);
   });
 
+  it('approving somebody who is already staff adds the role beside theirs (decision 81)', async () => {
+    const staff = address('staff-reporter');
+    await seat(h.db, staff, 'admin');
+    await subscribe(staff);
+    const token = await askLink(staff);
+    await h.app.inject({
+      method: 'POST',
+      url: `/api/journalists/access/${token}`,
+      payload: REQUEST,
+    });
+    const r = await owner.call({
+      method: 'POST',
+      url: `/api/owner/journalists/${String(await requestId(staff))}/approve`,
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    const row = await h.db
+      .selectFrom('users')
+      .select('roles')
+      .where('email', '=', staff)
+      .executeTakeFirstOrThrow();
+    expect([...row.roles].sort()).toEqual(['admin', 'journalist']);
+  });
+
   it('rejecting deletes what was sent, and the person stays subscribed', async () => {
     const other = address('rejected');
     await subscribe(other);

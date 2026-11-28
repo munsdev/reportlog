@@ -91,7 +91,8 @@ make a feature easier. Change the feature.
   grant can produce one. Rank: owner satisfies admin; nothing else outranks
   anything; admin does not imply moderator. A person may hold several roles
   (`users.roles`, decision 70), granted and revoked one at a time; a guard
-  admits them when any one satisfies it, and a journalist holds no staff role.
+  admits them when any one satisfies it. A journalist may also hold staff
+  roles (decision 81, amending 70).
 - **An entry is not a report.** A list (as opposed to a logbook) seals
   nothing and never reaches the chain. `apps/api/src/lists/` may not reach
   `packages/seal` or `apps/api/src/chain` even transitively. _Boundary check._

@@ -5,7 +5,6 @@ import {
   SYSTEM_ROLES,
   HOLDABLE_ROLES,
   canChangeSubject,
-  canHoldTogether,
   rolesSatisfy,
   toRoleSet,
   canSetFlag,
@@ -90,15 +89,6 @@ describe('flags', () => {
 });
 
 describe('holding several roles', () => {
-  it('lets staff roles combine and keeps the journalist apart', () => {
-    expect(canHoldTogether(['moderator', 'access_manager', 'admin', 'owner'])).toBe(true);
-    expect(canHoldTogether(['journalist'])).toBe(true);
-    expect(canHoldTogether([])).toBe(true);
-    for (const staff of ['moderator', 'access_manager', 'admin', 'owner'] as const) {
-      expect(canHoldTogether(['journalist', staff])).toBe(false);
-    }
-  });
-
   it('is satisfied by any one role, with owner implying admin and nothing else', () => {
     expect(rolesSatisfy(['moderator', 'access_manager'], 'moderator')).toBe(true);
     expect(rolesSatisfy(['moderator', 'access_manager'], 'admin')).toBe(false);
