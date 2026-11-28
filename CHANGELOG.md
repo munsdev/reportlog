@@ -43,6 +43,8 @@ and `package.json` disagree. How a release is cut is in the README.
 
 **For somebody running a site**
 
+- Administrators and Access Managers can now approve, turn down and remove journalist desk
+  access under People › Journalists, as the owner can. Before, only the owner could.
 - Search engines find the site's public pages: `/robots.txt` and `/sitemap.xml` now exist (before,
   both answered with the site's page), and every page says whether it may be indexed. Staff
   screens, links from emails, single reports and anything behind the site password are kept out.
