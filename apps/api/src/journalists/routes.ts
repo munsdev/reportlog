@@ -46,6 +46,7 @@ import {
   requestsForOwner,
   revoke,
   submitRequest,
+  tellVetters,
 } from './vetting.ts';
 
 export interface JournalistRouteDeps {
@@ -98,7 +99,11 @@ export function journalistRoutes(app: FastifyInstance, deps: JournalistRouteDeps
   route(app, C.describeAlertConfirm, ({ params }) =>
     describeConfirm(deps.db, needRing(), params.token),
   );
-  route(app, C.confirmAlerts, ({ params }) => applyConfirm(deps.db, needRing(), params.token));
+  // Told only once the request is in the queue (decision 82).
+  const tell = () => tellVetters(deps);
+  route(app, C.confirmAlerts, ({ params }) =>
+    applyConfirm(deps.db, needRing(), params.token, tell),
+  );
   route(app, C.describeAlertStop, ({ params }) => describeStop(deps.db, needRing(), params.token));
   route(app, C.stopAlerts, ({ params }) => applyStop(deps.db, needRing(), params.token));
   route(app, C.describeAlertSettings, ({ params }) =>
@@ -113,6 +118,7 @@ export function journalistRoutes(app: FastifyInstance, deps: JournalistRouteDeps
       needRing(),
       params.token,
       bodyOf(C.requestAccessFromSettings, request),
+      tell,
     ),
   );
   route(app, C.leaveAlertList, ({ params }) => removeByLink(deps.db, params.token));

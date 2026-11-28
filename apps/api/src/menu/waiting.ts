@@ -12,18 +12,21 @@
  *   tip_links               moderators and administrators (the link check
  *                           scope's roleGuard);
  *   feedback                the tester flag, administrators and Access
- *                           Managers (mayUseTracker).
+ *                           Managers (mayUseTracker);
+ *   journalist_requests     whoever may grant 'journalist' (VETTING_ROLES,
+ *                           the vetting queue's roleGuard, decision 82).
  *
  * Totals only: no reference, no text, no link, no address. Every count is
  * one indexed aggregate, so asking on every page is cheap.
  */
 import { OPEN_FEEDBACK_STATUSES } from '@reportlog/contracts';
 import type { MenuWaiting } from '@reportlog/contracts';
-import { roleSatisfies } from '@reportlog/access';
+import { canGrantSystemRole, roleSatisfies } from '@reportlog/access';
 import { sql } from 'kysely';
 import type { Database } from '../db/database.ts';
 import { mayUseTracker } from '../feedback/routes.ts';
 import type { SignedIn } from '../identity/sessions.ts';
+import { requestsWaiting } from '../journalists/vetting.ts';
 import { hasAccepted } from '../moderation/agreement.ts';
 import { waitingCount } from '../moderation/texts/items.ts';
 
@@ -90,5 +93,8 @@ export async function waitingFor(db: Database, user: SignedIn): Promise<MenuWait
     ...(mod ? { tip_links: await tipLinksWaiting(db) } : {}),
     ...(agreed ? { texts: await waitingCount(db) } : {}),
     ...(mayUseTracker(user) ? { feedback: await feedbackOpen(db) } : {}),
+    ...(canGrantSystemRole(user.roles, 'journalist')
+      ? { journalist_requests: await requestsWaiting(db) }
+      : {}),
   };
 }

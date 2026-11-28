@@ -34,7 +34,7 @@ export const JournalistSignup = z.object({
   alerts: z.enum(['on', 'off']).optional(),
   /** Place codes such as `US-AZ`. At least one while alerts are on. */
   states: z.array(z.string().max(12)).max(60),
-  /** Asking for desk access too. Sent to the owner once the address is confirmed. */
+  /** Asking for desk access too. Reaches the queue (and those who decide, decision 82) once the address is confirmed. */
   access: AccessRequestDetails.optional(),
 });
 export type JournalistSignup = z.infer<typeof JournalistSignup>;

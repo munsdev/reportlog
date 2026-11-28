@@ -23,6 +23,8 @@ export const MenuWaiting = z.object({
   texts: Count.optional(),
   /** Feedback issues still open (new, investigating, in progress, waiting on the tester). */
   feedback: Count.optional(),
+  /** Requests for the journalist desk waiting for a decision. */
+  journalist_requests: Count.optional(),
 });
 export type MenuWaiting = z.infer<typeof MenuWaiting>;
 

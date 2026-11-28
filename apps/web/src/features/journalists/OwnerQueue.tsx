@@ -126,7 +126,12 @@ function RevokeButton({ r }: { r: AccessRequestView }) {
   const client = useQueryClient();
   const act = useMutation({
     mutationFn: () => call(revokeJournalist, { params: { id: r.id } }),
-    onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
+    // The menu's count lives under ['moderation'] (nav/waiting.ts): refresh it too.
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: KEY }),
+        client.invalidateQueries({ queryKey: ['moderation', 'menu-waiting'] }),
+      ]),
   });
   return (
     <>
@@ -160,7 +165,12 @@ function RequestCard({ r }: { r: AccessRequestView }) {
             : revokeJournalist,
         { params: { id: r.id } },
       ),
-    onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
+    // The menu's count lives under ['moderation'] (nav/waiting.ts): refresh it too.
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: KEY }),
+        client.invalidateQueries({ queryKey: ['moderation', 'menu-waiting'] }),
+      ]),
   });
   const facts: [ReactNode, ReactNode][] = [
     ['Address', r.address],

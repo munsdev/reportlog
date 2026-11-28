@@ -20,7 +20,7 @@
  */
 import type { AccessLink, AccessRequestBody, AccessRequestView } from '@reportlog/contracts';
 import { placeLabel } from '@reportlog/fields';
-import type { SystemRole } from '@reportlog/access';
+import { MAY_GRANT, SYSTEM_ROLES, type SystemRole } from '@reportlog/access';
 import { type Kysely, sql } from 'kysely';
 import type { DB } from '../db/schema.gen.ts';
 import { emailDigests, openWithDek } from '../filing/contactKeys.ts';
@@ -71,6 +71,64 @@ export function approvedEmail(desk: string): { subject: string; text: string } {
       desk,
     ].join('\n'),
   };
+}
+
+/** Where those who may decide go to do it. */
+export const queueLinkFor = (siteOrigin: string) => `${siteOrigin}/access/journalists`;
+
+/**
+ * Sent to everybody who may decide. Deliberately says nothing about who is
+ * asking: their details are held encrypted, and an email passes through the
+ * mail provider. The queue, behind sign-in and a second factor, shows them.
+ */
+export function requestWaitingEmail(queue: string): { subject: string; text: string } {
+  return {
+    subject: 'A request for the journalist desk is waiting',
+    text: [
+      'Somebody asked for access to the journalist desk. It is waiting for a decision.',
+      '',
+      'Sign in to read it and approve or turn it down:',
+      queue,
+      '',
+      'You get this because you may decide these requests on this site.',
+    ].join('\n'),
+  };
+}
+
+/** The roles that may decide a request: whoever may grant 'journalist' (MAY_GRANT, decision 80). */
+export const VETTING_ROLES: readonly SystemRole[] = SYSTEM_ROLES.filter((r) =>
+  MAY_GRANT[r].includes('journalist'),
+);
+
+/**
+ * Tell everybody who may decide that a request is waiting (decision 82). Call
+ * it once a request becomes visible in the queue, after the commit. A failed
+ * email never undoes the request: the menu's count still shows it.
+ */
+export async function tellVetters(
+  deps: Pick<ListDeps, 'db' | 'mailer' | 'siteOrigin'>,
+): Promise<void> {
+  const rows = await deps.db
+    .selectFrom('users')
+    .select('email')
+    .where(sql<boolean>`roles && ${sql.val([...VETTING_ROLES])}::text[]`)
+    .execute();
+  const message = requestWaitingEmail(queueLinkFor(deps.siteOrigin));
+  await Promise.all(
+    rows.map((r) => deps.mailer.send({ to: r.email, ...message }).catch(() => undefined)),
+  );
+}
+
+/** Requests waiting for a decision, as the queue shows them (confirmed addresses only). */
+export async function requestsWaiting(db: Kysely<DB>): Promise<number> {
+  const r = await db
+    .selectFrom('journalist_access_requests as q')
+    .innerJoin('journalist_subscribers as s', 's.id', 'q.subscriber_id')
+    .select((eb) => eb.fn.countAll<string>().as('n'))
+    .where('q.status', '=', 'pending')
+    .where('s.status', '=', 'active')
+    .executeTakeFirstOrThrow();
+  return Number(r.n);
 }
 
 export const rejectedEmail = () => ({
@@ -160,6 +218,7 @@ export async function submitRequest(
       .where('token_hash', '=', row.token_hash)
       .execute();
   });
+  await tellVetters(deps);
   return linkState(deps, { ...row, status: 'pending' });
 }
 

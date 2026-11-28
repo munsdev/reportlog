@@ -159,13 +159,20 @@ describe('GET /api/menu/waiting', () => {
   });
 
   it('gives an administrator and the owner everything; admin does not need the moderator role here', async () => {
-    const all = { reports: 3, list_entries: 2, texts: 0, tip_links: 4, feedback: 2 };
+    const all = {
+      reports: 3,
+      list_entries: 2,
+      texts: 0,
+      tip_links: 4,
+      feedback: 2,
+      journalist_requests: 0,
+    };
     expect(await waiting(admin)).toEqual(all);
     expect(await waiting(owner)).toEqual(all);
   });
 
-  it('gives an Access Manager and a tester only the open feedback', async () => {
-    expect(await waiting(am)).toEqual({ feedback: 2 });
+  it('gives an Access Manager the open feedback and journalist requests, a tester only feedback', async () => {
+    expect(await waiting(am)).toEqual({ feedback: 2, journalist_requests: 0 });
     expect(await waiting(tester)).toEqual({ feedback: 2 });
   });
 

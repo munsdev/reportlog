@@ -43,6 +43,9 @@ and `package.json` disagree. How a release is cut is in the README.
 
 **For somebody running a site**
 
+- When somebody asks for access to the journalist desk, the owner, administrators and Access
+  Managers get an email saying a request is waiting (it does not say who), and the menu shows
+  how many are waiting beside Journalists.
 - A journalist can also hold staff roles (administrator, moderator, and so on), and somebody
   who already has one can be approved for the journalist desk. Staff still need a second factor.
 - Administrators and Access Managers can now approve, turn down and remove journalist desk

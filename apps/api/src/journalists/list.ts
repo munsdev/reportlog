@@ -326,30 +326,37 @@ export async function describeConfirm(
       };
 }
 
-/** Put the address on the list. Using the link twice is harmless. */
+/**
+ * Put the address on the list. Using the link twice is harmless.
+ * `onRequestWaiting` runs once, after the commit, when confirming is what
+ * puts a desk request made at sign-up in front of those who decide it.
+ */
 export async function applyConfirm(
   db: Kysely<DB>,
   ring: ContactKeyring,
   token: string,
+  onRequestWaiting: () => Promise<void>,
 ): Promise<AlertLink> {
   const row = await linkOf(db, token, 'confirm');
   if (!row) return { state: 'gone' };
   const now = new Date();
-  await db.transaction().execute(async (trx) => {
+  const confirmed = await db.transaction().execute(async (trx) => {
     // The window of the first alert starts now: a new subscriber is not sent a backlog.
-    await trx
+    const done = await trx
       .updateTable('journalist_subscribers')
       .set({ status: 'active', confirmed_at: now, last_sent_at: now })
       .where('id', '=', row.id)
       .where('status', '=', 'pending')
-      .execute();
+      .executeTakeFirst();
     await trx
       .updateTable('journalist_links')
       .set({ used_at: now })
       .where('token_hash', '=', row.token_hash)
       .where('used_at', 'is', null)
       .execute();
+    return done.numUpdatedRows > 0n;
   });
+  if (confirmed && row.request_status === 'pending') await onRequestWaiting();
   return { state: 'confirmed', address: addressOf(ring, row), desk: deskFrom(row.request_status) };
 }
 
@@ -475,12 +482,14 @@ export async function requestFromSettings(
   ring: ContactKeyring,
   token: string,
   body: AccessRequestBody,
+  onRequestWaiting: () => Promise<void>,
 ): Promise<AlertSettings> {
   const row = await linkOf(db, token, 'stop');
   if (row?.status !== 'active') return { state: 'gone' };
   if (row.request_status !== 'pending' && row.request_status !== 'approved') {
     const dek = dekOf(ring, row.dek_wrapped);
     await db.transaction().execute((trx) => writeRequest(trx, row.id, dek, body));
+    await onRequestWaiting();
   }
   return settingsOf(db, ring, row);
 }

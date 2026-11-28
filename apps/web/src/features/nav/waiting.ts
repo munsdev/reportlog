@@ -54,6 +54,8 @@ export function waitingWords(key: keyof MenuWaiting, n: number): string {
       return `${String(n)} written ${one ? 'account' : 'accounts'} waiting to be checked`;
     case 'feedback':
       return `${String(n)} open feedback ${one ? 'issue' : 'issues'}`;
+    case 'journalist_requests':
+      return `${String(n)} journalist ${one ? 'request' : 'requests'} waiting for a decision`;
   }
 }
 

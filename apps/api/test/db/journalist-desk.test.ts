@@ -248,6 +248,53 @@ describe('J7a · an access request, from the alert subscription', () => {
     expect(sent.json()).toMatchObject({ state: 'pending' });
   });
 
+  it('tells everybody who may decide, and nobody else, without saying who asked (decision 82)', async () => {
+    for (const who of [owner.email, admin.email]) {
+      const mail = h.mailer.lastTo(who);
+      expect(mail?.subject, who).toBe('A request for the journalist desk is waiting');
+      expect(mail?.text).toContain('/access/journalists');
+      expect(mail?.text).not.toMatch(/OUTLET-IN-THE-CLEAR|PC-12345|Pat|Reporter/);
+    }
+    expect(h.mailer.lastTo(MOD)?.subject).not.toBe('A request for the journalist desk is waiting');
+    const menu = await owner.call({ method: 'GET', url: '/api/menu/waiting' });
+    expect(menu.json()).toMatchObject({ journalist_requests: 1 });
+  });
+
+  it('a request made while signing up tells them once, when the address is confirmed', async () => {
+    const asked = address('signup-asker');
+    const tellings = () =>
+      h.mailer.messages.filter(
+        (m) => m.to === owner.email && m.subject === 'A request for the journalist desk is waiting',
+      ).length;
+    const before = tellings();
+    const s = await h.app.inject({
+      method: 'POST',
+      url: '/api/journalists/signup',
+      remoteAddress: fromNewClient(),
+      payload: {
+        name: 'Sam Asker',
+        outlet: 'The Daily Example',
+        email: asked,
+        states: ['US-AZ'],
+        access: { role: 'Editor', about: 'Sam, editor at the Daily Example.' },
+      },
+    });
+    expect(s.statusCode, s.body).toBe(200);
+    // Not yet: the address may not even be theirs.
+    expect(tellings()).toBe(before);
+    const token = tokenIn('confirm', h.mailer.lastTo(asked)?.text ?? '');
+    await h.app.inject({ method: 'POST', url: `/api/journalists/confirm/${token}` });
+    expect(tellings()).toBe(before + 1);
+    // The confirm link used again tells nobody twice.
+    await h.app.inject({ method: 'POST', url: `/api/journalists/confirm/${token}` });
+    expect(tellings()).toBe(before + 1);
+    // Out of the way of the tests below, which expect one request.
+    await h.db
+      .deleteFrom('journalist_access_requests')
+      .where('id', '=', await requestId(asked))
+      .execute();
+  });
+
   it('keeps the request encrypted, and grants nothing yet', async () => {
     const rows = await h.db.selectFrom('journalist_access_requests').selectAll().execute();
     expect(rows).toHaveLength(1);

@@ -161,6 +161,7 @@ export const MENU: readonly MenuSection[] = [
         to: '/access/journalists',
         label: 'Journalists',
         for: GRANTERS,
+        ...wait('journalist_requests'),
         under: ['/access/journalists/'],
       },
       { to: '/people/ownership', label: 'Ownership', for: GRANTERS },
